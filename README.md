@@ -25,11 +25,15 @@ This isn't an official Chaptarr plugin.
    [releases](https://github.com/Rycochet/Chaptarr.bundle/releases), and extract the
    `Chaptarr.bundle` folder in it to the `Plug-ins` folder in
    [Plex's data folder](https://support.plex.tv/articles/202915258-where-is-the-plex-media-server-data-directory-located/).
-2. Restart Plex.
-3. Create a music library, or edit the one you have, and choose **Chaptarr** as
-   the agent under **Advanced**. If it isn't there, turn on the setting in Plex
-   to show legacy agents.
-4. Fill in the settings below.
+2. In Plex, go to **Settings > Library** and turn on **Show legacy agents during
+   library setup**.
+
+   ![The setting to show legacy agents in Plex](images/legacy-agents.png)
+
+3. Restart Plex.
+4. Create a music library, or edit the one you have, and choose **Chaptarr** as
+   the agent under **Advanced**.
+5. Fill in the settings below.
 
 **Use a new library if another agent has matched the old one.** Changing the
 agent isn't enough: Plex keeps refreshing those items with the agent that first
