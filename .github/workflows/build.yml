@@ -1,0 +1,124 @@
+name: Build
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  # Never stop a release halfway
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    # The rules for master need this name
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Pick the version
+        id: version
+        run: |
+          # The first two numbers come from Info.plist, the last is one more than the newest
+          # release. Without a release yet, all three come from there.
+          full=$(python3 -c 'import plistlib; print(plistlib.load(open("Contents/Info.plist", "rb"))["CFBundleShortVersionString"])')
+          if ! [[ "$full" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::No version like 0.9.0 in Contents/Info.plist"
+            exit 1
+          fi
+          # Remove this check once Chaptarr itself is at version 1
+          if [ "${full%%.*}" != 0 ]; then
+            echo "::error::This stays below version 1 until Chaptarr has reached it"
+            exit 1
+          fi
+          base=${full%.*}
+          last=$(git tag --list "v$base.*" | sed -nE 's/^v[0-9]+\.[0-9]+\.([0-9]+)$/\1/p' | sort -n | tail -n 1)
+          if [ -n "$last" ]; then
+            version="$base.$(( last + 1 ))"
+          else
+            version=$full
+          fi
+          echo "Version $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Test with Python 3
+        run: python3 tests/test_chaptarr_client.py
+
+      # Plex runs agents in this version
+      - name: Test with Python 2.7
+        run: >
+          docker run --rm --network none -v "$PWD:/src:ro" -w /src
+          -e PYTHONDONTWRITEBYTECODE=1 python:2.7-slim python tests/test_chaptarr_client.py
+
+      - name: Build
+        run: |
+          mkdir -p build/Chaptarr.bundle
+          cp -r Contents LICENSE build/Chaptarr.bundle/
+          find build -name __pycache__ -prune -exec rm -r {} +
+          cd build
+          python3 - <<'EOF'
+          import os
+          import plistlib
+          import re
+
+          version = os.environ['VERSION']
+          path = 'Chaptarr.bundle/Contents/Info.plist'
+          with open(path, 'rb') as file:
+              info = plistlib.load(file)
+          info['CFBundleShortVersionString'] = info['CFBundleVersion'] = version
+          with open(path, 'wb') as file:
+              plistlib.dump(info, file)
+
+          path = 'Chaptarr.bundle/Contents/Code/__init__.py'
+          with open(path, encoding='utf-8') as file:
+              code = file.read()
+          code, count = re.subn(
+              r"(?m)^VERSION = '[^']*'$", "VERSION = '%s'" % version, code)
+          if count != 1:
+              raise SystemExit('::error::No VERSION in ' + path)
+          with open(path, 'w', encoding='utf-8') as file:
+              file.write(code)
+          EOF
+          zip -r Chaptarr.bundle.zip Chaptarr.bundle
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: plugin
+          path: build/Chaptarr.bundle.zip
+          if-no-files-found: error
+
+  release:
+    name: Release
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: plugin
+
+      - name: Publish the release
+        run: |
+          gh release create "v$VERSION" Chaptarr.bundle.zip \
+            --target "$GITHUB_SHA" --title "$VERSION" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.version }}

@@ -1,0 +1,65 @@
+[
+    {
+        "id": "chaptarr_url",
+        "label": "Chaptarr URL (like http://chaptarr:8789)",
+        "type": "text",
+        "default": ""
+    },
+    {
+        "id": "chaptarr_api_key",
+        "label": "Chaptarr API key (Settings > General in Chaptarr)",
+        "type": "text",
+        "option": "hidden",
+        "secure": "true",
+        "default": ""
+    },
+    {
+        "id": "plex_path",
+        "label": "Audiobooks folder in Plex (empty if it is the same in Chaptarr)",
+        "type": "text",
+        "default": ""
+    },
+    {
+        "id": "chaptarr_path",
+        "label": "The same folder in Chaptarr (empty if it is the same in Plex)",
+        "type": "text",
+        "default": ""
+    },
+    {
+        "id": "simplify_title",
+        "label": "Simplify book titles (remove subtitle, series part, (un)abridged)",
+        "type": "bool",
+        "default": "true"
+    },
+    {
+        "id": "sort_author_by_last_name",
+        "label": "Sort authors by last name",
+        "type": "bool",
+        "default": "true"
+    },
+    {
+        "id": "store_author_as_mood",
+        "label": "Add the author as a Mood tag",
+        "type": "bool",
+        "default": "false"
+    },
+    {
+        "id": "keep_existing_genres",
+        "label": "Keep existing genres",
+        "type": "bool",
+        "default": "false"
+    },
+    {
+        "id": "genre_limit",
+        "label": "Most genres to add",
+        "type": "enum",
+        "values": ["No limit", "3", "5", "10"],
+        "default": "5"
+    },
+    {
+        "id": "debug_logging",
+        "label": "Log every match and update",
+        "type": "bool",
+        "default": "false"
+    }
+]
